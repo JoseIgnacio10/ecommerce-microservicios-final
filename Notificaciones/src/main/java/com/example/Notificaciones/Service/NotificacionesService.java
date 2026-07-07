@@ -1,8 +1,11 @@
 package com.example.Notificaciones.Service;
 
+import com.example.Notificaciones.Client.UsuarioClient;
 import com.example.Notificaciones.Dto.NotificacionesDto;
 import com.example.Notificaciones.Model.NotificacionesModel;
 import com.example.Notificaciones.Repository.NotificacionesRepository;
+import com.example.Notificaciones.exception.RecursoNoEncontradoException;
+import com.example.Notificaciones.exception.ValidacionRemotaException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,46 +20,73 @@ public class NotificacionesService {
     @Autowired
     private NotificacionesRepository notificacionesRepository;
 
-    // 1. READ ALL
+    @Autowired
+    private UsuarioClient usuarioClient;
+
     public List<NotificacionesModel> obtenerTodas() {
-        log.info("[LOG - Notificaciones] Consultando historial completo de alertas");
+        log.info("[SERVICE] Recuperando todas las notificaciones");
         return notificacionesRepository.findAll();
     }
 
-    // 2. READ BY ID
     public Optional<NotificacionesModel> obtenerPorId(Long id) {
-        log.info("[LOG - Notificaciones] Buscando alerta con ID: {}", id);
+        log.info("[SERVICE] Buscando notificación con ID: {}", id);
         return notificacionesRepository.findById(id);
     }
 
-    // 3. CREATE
+    public List<NotificacionesModel> obtenerPorUsuario(Long usuarioId) {
+        log.info("[SERVICE] Buscando notificaciones del usuario: {}", usuarioId);
+        return notificacionesRepository.findByUsuarioId(usuarioId);
+    }
+
     public NotificacionesModel registrarNotificacion(NotificacionesDto dto) {
-        log.info("[LOG - Notificaciones] Creando nueva notificación para Usuario ID: {}", dto.getUsuarioId());
+        log.info("[SERVICE] Registrando notificación para usuario: {}", dto.getUsuarioId());
+
+        validarUsuario(dto.getUsuarioId());
+
         NotificacionesModel notificacion = new NotificacionesModel();
         notificacion.setUsuarioId(dto.getUsuarioId());
         notificacion.setTipo(dto.getTipo());
         notificacion.setMensaje(dto.getMensaje());
+
         return notificacionesRepository.save(notificacion);
     }
 
-    // 4. UPDATE
     public Optional<NotificacionesModel> actualizarNotificacion(Long id, NotificacionesDto dto) {
-        log.info("[LOG - Notificaciones] Modificando datos de la notificación ID: {}", id);
+        log.info("[SERVICE] Actualizando notificación ID: {}", id);
+
+        if (!notificacionesRepository.existsById(id)) {
+            throw new RecursoNoEncontradoException("No se encontró la notificación con ID: " + id);
+        }
+
+        validarUsuario(dto.getUsuarioId());
+
         return notificacionesRepository.findById(id).map(existente -> {
             existente.setUsuarioId(dto.getUsuarioId());
             existente.setTipo(dto.getTipo());
             existente.setMensaje(dto.getMensaje());
+
             return notificacionesRepository.save(existente);
         });
     }
 
-    // 5. DELETE
     public boolean eliminarNotificacion(Long id) {
-        log.info("[LOG - Notificaciones] Eliminando registro de alerta ID: {}", id);
-        if (notificacionesRepository.existsById(id)) {
-            notificacionesRepository.deleteById(id);
-            return true;
+        log.info("[SERVICE] Eliminando notificación ID: {}", id);
+
+        if (!notificacionesRepository.existsById(id)) {
+            throw new RecursoNoEncontradoException("No se encontró la notificación con ID: " + id);
         }
-        return false;
+
+        notificacionesRepository.deleteById(id);
+        return true;
+    }
+
+    private void validarUsuario(Long usuarioId) {
+        try {
+            log.info("[FEIGN] Validando usuario remoto ID: {}", usuarioId);
+            usuarioClient.obtenerUsuarioPorId(usuarioId);
+        } catch (Exception e) {
+            log.error("[FEIGN] Error al validar usuario remoto.");
+            throw new ValidacionRemotaException("No se pudo validar el usuario remoto con ID: " + usuarioId);
+        }
     }
 }

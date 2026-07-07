@@ -3,6 +3,9 @@ package com.example.Usuario.Controller;
 import com.example.Usuario.Dto.UsuarioDto;
 import com.example.Usuario.Model.UsuarioModel;
 import com.example.Usuario.Service.UsuarioService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,50 +18,71 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequestMapping("/api/usuarios")
+@Tag(name = "Módulo Usuario", description = "Gestión de usuarios del sistema")
 public class UsuarioController {
 
     @Autowired
     private UsuarioService usuarioService;
 
-    // Listar todos (GET http://localhost:8080/api/usuarios)
     @GetMapping
+    @Operation(summary = "Listar usuarios")
+    @ApiResponse(responseCode = "200", description = "Usuarios obtenidos correctamente")
     public ResponseEntity<List<UsuarioModel>> listar() {
-        log.info("[API REST] Petición GET en /api/usuarios");
+        log.info("[API REST] Listando usuarios");
         return ResponseEntity.ok(usuarioService.obtenerTodos());
     }
 
-    // Buscar por ID (GET http://localhost:8080/api/usuarios/{id})
     @GetMapping("/{id}")
+    @Operation(summary = "Buscar usuario por ID")
+    @ApiResponse(responseCode = "200", description = "Usuario encontrado")
+    @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
     public ResponseEntity<UsuarioModel> buscarPorId(@PathVariable Long id) {
-        log.info("[API REST] Buscando usuario ID: {}", id);
+        log.info("[API REST] Buscando usuario con ID: {}", id);
+
         return usuarioService.obtenerPorId(id)
                 .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // Crear nuevo (POST http://localhost:8080/api/usuarios)
     @PostMapping
+    @Operation(summary = "Crear usuario")
+    @ApiResponse(responseCode = "201", description = "Usuario creado correctamente")
     public ResponseEntity<UsuarioModel> guardar(@Valid @RequestBody UsuarioDto dto) {
-        log.info("[API REST] Petición POST para guardar usuario");
-        return new ResponseEntity<>(usuarioService.crearUsuario(dto), HttpStatus.CREATED);
+        log.info("[API REST] Creando usuario");
+
+        UsuarioModel usuario = usuarioService.crearUsuario(dto);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuario);
     }
 
-    // Actualizar (PUT http://localhost:8080/api/usuarios/{id})
     @PutMapping("/{id}")
-    public ResponseEntity<UsuarioModel> actualizar(@PathVariable Long id, @Valid @RequestBody UsuarioDto dto) {
-        log.info("[API REST] Petición PUT para actualizar usuario ID: {}", id);
+    @Operation(summary = "Actualizar usuario")
+    @ApiResponse(responseCode = "200", description = "Usuario actualizado correctamente")
+    @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
+    public ResponseEntity<UsuarioModel> actualizar(@PathVariable Long id,
+                                                   @Valid @RequestBody UsuarioDto dto) {
+
+        log.info("[API REST] Actualizando usuario con ID: {}", id);
+
         return usuarioService.actualizarUsuario(id, dto)
                 .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // Eliminar (DELETE http://localhost:8080/api/usuarios/{id})
     @DeleteMapping("/{id}")
+    @Operation(summary = "Eliminar usuario")
+    @ApiResponse(responseCode = "204", description = "Usuario eliminado correctamente")
+    @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        log.info("[API REST] Petición DELETE para borrar usuario ID: {}", id);
-        if (usuarioService.eliminarUsuario(id)) {
-            return ResponseEntity.noContent().build();
+
+        log.info("[API REST] Eliminando usuario con ID: {}", id);
+
+        boolean eliminado = usuarioService.eliminarUsuario(id);
+
+        if (!eliminado) {
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+
+        return ResponseEntity.noContent().build();
     }
 }

@@ -1,8 +1,11 @@
 package com.example.Envios.Service;
 
+import com.example.Envios.Client.ProductoClient;
 import com.example.Envios.Dto.EnviosDto;
 import com.example.Envios.Model.Envios;
 import com.example.Envios.Repository.EnviosRepository;
+import com.example.Envios.exception.RecursoNoEncontradoException;
+import com.example.Envios.exception.ValidacionRemotaException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,31 +20,41 @@ public class EnviosService {
     @Autowired
     private EnviosRepository enviosRepository;
 
-    // 1. READ ALL
+    @Autowired
+    private ProductoClient productoClient;
+
     public List<Envios> obtenerTodos() {
-        log.info("[LOG - Envios] Consultando el historial global de despachos");
+        log.info("[SERVICE] Recuperando todos los envíos");
         return enviosRepository.findAll();
     }
 
-    // 2. READ BY ID
     public Optional<Envios> obtenerPorId(Long id) {
-        log.info("[LOG - Envios] Localizando envío con ID: {}", id);
+        log.info("[SERVICE] Buscando envío con ID: {}", id);
         return enviosRepository.findById(id);
     }
 
-    // 3. CREATE
     public Envios crearEnvio(EnviosDto dto) {
-        log.info("[LOG - Envios] Registrando despacho para la orden ID: {}", dto.getOrdenId());
-        Envios envio = new Envios();
-        envio.setOrdenId(dto.getOrdenId());
-        envio.setDireccion(dto.getDireccion());
-        envio.setEstado(dto.getEstado());
-        return enviosRepository.save(envio);
+        log.info("[SERVICE] Creando envío para orden ID: {}", dto.getOrdenId());
+
+        validarProducto(dto.getOrdenId());
+
+        Envios nuevoEnvio = new Envios();
+        nuevoEnvio.setOrdenId(dto.getOrdenId());
+        nuevoEnvio.setDireccion(dto.getDireccion());
+        nuevoEnvio.setEstado(dto.getEstado());
+
+        return enviosRepository.save(nuevoEnvio);
     }
 
-    // 4. ACTUALIZAR
     public Optional<Envios> actualizarEnvio(Long id, EnviosDto dto) {
-        log.info("[LOG - Envios] Actualizando datos de la entrega ID: {}", id);
+        log.info("[SERVICE] Actualizando envío con ID: {}", id);
+
+        if (!enviosRepository.existsById(id)) {
+            throw new RecursoNoEncontradoException("No se encontró el envío con ID: " + id);
+        }
+
+        validarProducto(dto.getOrdenId());
+
         return enviosRepository.findById(id).map(envioExistente -> {
             envioExistente.setOrdenId(dto.getOrdenId());
             envioExistente.setDireccion(dto.getDireccion());
@@ -50,13 +63,24 @@ public class EnviosService {
         });
     }
 
-    // 5. ELIMINAR
     public boolean eliminarEnvio(Long id) {
-        log.info("[LOG - Envios] Removiendo registro de despacho ID: {}", id);
-        if (enviosRepository.existsById(id)) {
-            enviosRepository.deleteById(id);
-            return true;
+        log.info("[SERVICE] Eliminando envío con ID: {}", id);
+
+        if (!enviosRepository.existsById(id)) {
+            throw new RecursoNoEncontradoException("No se encontró el envío con ID: " + id);
         }
-        return false;
+
+        enviosRepository.deleteById(id);
+        return true;
+    }
+
+    private void validarProducto(Long id) {
+        try {
+            log.info("[FEIGN] Validando producto remoto con ID: {}", id);
+            productoClient.obtenerProductoPorId(id);
+        } catch (Exception e) {
+            log.error("[FEIGN] Error al validar producto remoto con ID: {}", id);
+            throw new ValidacionRemotaException("No se pudo validar el producto remoto con ID: " + id);
+        }
     }
 }

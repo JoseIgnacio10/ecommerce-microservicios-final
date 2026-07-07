@@ -1,8 +1,9 @@
 package com.example.Inventario.Service;
 
-import com.example.Inventario.Dto.InvenatarioDto;
+import com.example.Inventario.Client.ProductoClient;
+import com.example.Inventario.Dto.InventarioDto;
 import com.example.Inventario.Model.InventarioModel;
-import com.example.Inventario.Repository.InvenatarioRepository;
+import com.example.Inventario.Repository.InventarioRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -15,46 +16,68 @@ import java.util.Optional;
 public class InventarioService {
 
     @Autowired
-    private InvenatarioRepository invenatarioRepository;
+    private InventarioRepository inventarioRepository;
 
-    // 1. READ ALL
+    @Autowired
+    private ProductoClient productoClient;
+
     public List<InventarioModel> obtenerTodos() {
-        log.info("[LOG - Inventario] Solicitando stock completo de productos");
-        return invenatarioRepository.findAll();
+        log.info("[SERVICE] Recuperando todos los registros de inventario");
+        return inventarioRepository.findAll();
     }
 
-    // 2. READ BY ID
     public Optional<InventarioModel> obtenerPorId(Long id) {
-        log.info("[LOG - Inventario] Buscando registro de stock con ID: {}", id);
-        return invenatarioRepository.findById(id);
+        log.info("[SERVICE] Buscando inventario con ID: {}", id);
+        return inventarioRepository.findById(id);
     }
 
-    // 3. CREATE
-    public InventarioModel crearInventario(InvenatarioDto dto) {
-        log.info("[LOG - Inventario] Creando nuevo registro de stock para Producto ID: {}", dto.getProductoId());
+    public Optional<InventarioModel> obtenerPorProductoId(Long productoId) {
+        log.info("[SERVICE] Buscando inventario por producto ID: {}", productoId);
+        return inventarioRepository.findByProductoId(productoId);
+    }
+
+    public InventarioModel crearInventario(InventarioDto dto) {
+        log.info("[SERVICE] Creando inventario para producto ID: {}", dto.getProductoId());
+
+        validarProducto(dto.getProductoId());
+
         InventarioModel inventario = new InventarioModel();
         inventario.setProductoId(dto.getProductoId());
         inventario.setCantidad(dto.getCantidad());
-        return invenatarioRepository.save(inventario);
+
+        return inventarioRepository.save(inventario);
     }
 
-    // 4. UPDATE
-    public Optional<InventarioModel> actualizarInventario(Long id, InvenatarioDto dto) {
-        log.info("[LOG - Inventario] Actualizando stock del registro con ID: {}", id);
-        return invenatarioRepository.findById(id).map(existente -> {
-            existente.setProductoId(dto.getProductoId());
-            existente.setCantidad(dto.getCantidad());
-            return invenatarioRepository.save(existente);
+    public Optional<InventarioModel> actualizarInventario(Long id, InventarioDto dto) {
+        log.info("[SERVICE] Actualizando inventario con ID: {}", id);
+
+        validarProducto(dto.getProductoId());
+
+        return inventarioRepository.findById(id).map(inventarioExistente -> {
+            inventarioExistente.setProductoId(dto.getProductoId());
+            inventarioExistente.setCantidad(dto.getCantidad());
+            return inventarioRepository.save(inventarioExistente);
         });
     }
 
-    // 5. DELETE
     public boolean eliminarInventario(Long id) {
-        log.info("[LOG - Inventario] Eliminando registro de stock con ID: {}", id);
-        if (invenatarioRepository.existsById(id)) {
-            invenatarioRepository.deleteById(id);
+        log.info("[SERVICE] Eliminando inventario con ID: {}", id);
+
+        if (inventarioRepository.existsById(id)) {
+            inventarioRepository.deleteById(id);
             return true;
         }
+
         return false;
+    }
+
+    private void validarProducto(Long productoId) {
+        try {
+            log.info("[FEIGN] Validando producto remoto con ID: {}", productoId);
+            productoClient.obtenerProductoPorId(productoId);
+        } catch (Exception e) {
+            log.error("[FEIGN] Error al validar producto remoto con ID: {}", productoId);
+            throw new RuntimeException("No se pudo validar el producto remoto con ID: " + productoId);
+        }
     }
 }

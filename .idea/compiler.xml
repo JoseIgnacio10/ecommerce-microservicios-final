@@ -3,28 +3,31 @@
   <component name="CompilerConfiguration">
     <annotationProcessing>
       <profile default="true" name="Default" enabled="true" />
-      <profile name="Annotation profile for Usuario" enabled="true">
+      <profile name="Maven default annotation processors profile" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <processorPath useClasspath="false">
-          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.46/lombok-1.18.46.jar" />
-        </processorPath>
-        <module name="Usuario" />
-        <module name="Tracking" />
         <module name="Envios" />
+        <module name="Tracking" />
+        <module name="Usuario" />
         <module name="Soporte" />
         <module name="Producto" />
         <module name="Resenas" />
         <module name="Notificaciones" />
         <module name="Ordenes" />
-        <module name="Pagos" />
+        <module name="ApiGateway" />
         <module name="Inventario" />
+        <module name="Pagos" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="ApiGetway" target="17" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="ApiGateway" options="-parameters" />
+      <module name="ApiGetway" options="-parameters" />
       <module name="Envios" options="-parameters" />
       <module name="Inventario" options="-parameters" />
       <module name="Notificaciones" options="-parameters" />

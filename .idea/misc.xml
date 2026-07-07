@@ -14,10 +14,12 @@
         <option value="$PROJECT_DIR$/Tracking/pom.xml" />
         <option value="$PROJECT_DIR$/Inventario/pom.xml" />
         <option value="$PROJECT_DIR$/Notificaciones/pom.xml" />
+        <option value="$PROJECT_DIR$/ApiGetway/pom.xml" />
+        <option value="$PROJECT_DIR$/ApiGateway/pom.xml" />
       </list>
     </option>
   </component>
-  <component name="ProjectRootManager" version="2" project-jdk-name="25" project-jdk-type="JavaSDK">
+  <component name="ProjectRootManager" version="2" project-jdk-name="openjdk-26" project-jdk-type="JavaSDK">
     <output url="file://$PROJECT_DIR$/out" />
   </component>
 </project>

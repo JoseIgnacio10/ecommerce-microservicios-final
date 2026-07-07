@@ -1,33 +1,37 @@
-package com.example.Usuario.Dto; // Tu paquete exacto de la captura
+package com.example.Usuario.Dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
+
+@Data
+@Schema(description = "Modelo de transferencia de datos (DTO) para registrar o actualizar un usuario")
 public class UsuarioDto {
 
-    private Long id;
+    @Schema(
+            description = "Nombre del usuario",
+            example = "José Zúñiga",
+            requiredMode = Schema.RequiredMode.REQUIRED
+    )
+    @NotBlank(message = "El nombre es obligatorio")
     private String nombre;
-    private String apellido;
+
+    @Schema(
+            description = "Correo electrónico",
+            example = "jose@email.com",
+            requiredMode = Schema.RequiredMode.REQUIRED
+    )
+    @NotBlank(message = "El correo electrónico es obligatorio")
+    @Email(message = "Debe ingresar un correo válido")
     private String email;
 
-    // --- CONSTRUCTORES ---
-    public UsuarioDto() {
-    }
+    @Schema(
+            description = "Contraseña del usuario",
+            example = "123456",
+            requiredMode = Schema.RequiredMode.REQUIRED
+    )
+    @NotBlank(message = "La contraseña es obligatoria")
+    private String password;
 
-    public UsuarioDto(Long id, String nombre, String apellido, String email) {
-        this.id = id;
-        this.nombre = nombre;
-        this.apellido = apellido;
-        this.email = email;
-    }
-
-    // --- GETTERS Y SETTERS ---
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public String getNombre() { return nombre; }
-    public void setNombre(String nombre) { this.nombre = nombre; }
-
-    public String getApellido() { return apellido; }
-    public void setApellido(String apellido) { this.apellido = apellido; }
-
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
 }
