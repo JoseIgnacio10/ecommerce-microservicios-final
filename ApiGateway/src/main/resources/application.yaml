@@ -20,7 +20,7 @@ spring:
             - Path=/api/inventarios/**
 
         - id: servicio-ordenes
-          uri: http://localhost:8083
+          uri:
           predicates:
             - Path=/api/ordenes/**
 
